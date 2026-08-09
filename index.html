@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>SKYVANTA · Aeris X1</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #d81e27;
+            --dark: #08090b;
+            --dark-2: #0e1013;
+            --text: #f2f2f4;
+            --light: #f4f4f2;
+            --light-ink: #0c0d0f;
+            --line-dark: rgba(255,255,255,0.08);
+            --line-light: rgba(12,13,15,0.1);
+            --mono: "JetBrains Mono", monospace;
+        }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: "Inter", sans-serif;
+            background: var(--dark);
+            color: var(--text);
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); }
+        ::selection { background: var(--primary); color: #fff; }
+
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+            padding: 1.4rem 3rem;
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(8, 9, 11, 0.5);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid transparent;
+            transition: all 0.4s ease;
+        }
+        .navbar.scrolled { background: rgba(8,9,11,0.85); border-bottom-color: var(--line-dark); }
+        .logo { font-weight: 700; font-size: 1rem; letter-spacing: 0.02em; }
+        .logo span { color: var(--primary); }
+        .nav-links { display: flex; align-items: center; gap: 2.6rem; font-weight: 500; font-size: 0.78rem; letter-spacing: 0.03em; }
+        .nav-links a { opacity: 0.55; transition: opacity 0.25s; color: var(--text); }
+        .nav-links a:hover { opacity: 1; }
+        .nav-cta {
+            background: var(--text); color: var(--dark); padding: 0.55rem 1.5rem; border-radius: 3px;
+            font-weight: 600; opacity: 1 !important; transition: all 0.25s ease;
+        }
+        .nav-cta:hover { background: var(--primary); color: #fff; }
+
+        .menu-toggle { display: none; flex-direction: column; gap: 5px; cursor: pointer; }
+        .menu-toggle span { width: 24px; height: 1.5px; background: var(--text); }
+
+        /* ============ HERO ============ */
+        .hero-wrapper { position: relative; width: 100%; height: 100vh; min-height: 720px; overflow: hidden; background: var(--dark); }
+        #hero-canvas { display: block; width: 100%; height: 100%; }
+        .hero-vignette {
+            position: absolute; inset: 0; pointer-events: none; z-index: 2;
+            background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgba(8,9,11,0.5) 100%);
+        }
+
+        .hero-top {
+            position: absolute; top: 8.5rem; left: 0; width: 100%; z-index: 4; text-align: center;
+            pointer-events: none;
+        }
+        .eyebrow {
+            font-family: var(--mono); font-size: 0.68rem; letter-spacing: 0.18em; text-transform: uppercase;
+            color: rgba(242,242,244,0.4); display: inline-flex; align-items: center; gap: 0.55rem;
+        }
+        .eyebrow .dot { width: 5px; height: 5px; background: var(--primary); border-radius: 50%; }
+        .hero-top h1 {
+            margin-top: 0.9rem; font-size: clamp(3rem, 9vw, 7.5rem); font-weight: 700;
+            letter-spacing: -0.04em; line-height: 0.95; color: var(--text);
+        }
+        .hero-top h1 .thin { font-weight: 300; opacity: 0.35; }
+
+        .hero-bottom {
+            position: absolute; bottom: 3.2rem; left: 0; width: 100%; z-index: 4;
+            display: flex; align-items: flex-end; justify-content: space-between;
+            padding: 0 3rem; pointer-events: none;
+        }
+        .hero-desc { max-width: 300px; pointer-events: auto; }
+        .hero-desc p { font-size: 0.9rem; line-height: 1.65; opacity: 0.5; }
+        .hero-actions { display: flex; gap: 0.9rem; pointer-events: auto; }
+        .btn-primary {
+            background: var(--primary); border: none; padding: 0.85rem 2.2rem; border-radius: 3px;
+            font-weight: 600; font-size: 0.85rem; color: #fff; cursor: pointer;
+            transition: all 0.25s ease;
+        }
+        .btn-primary:hover { background: #b81920; }
+        .btn-outline {
+            background: transparent; border: 1px solid rgba(255,255,255,0.18);
+            padding: 0.85rem 2.2rem; border-radius: 3px; font-weight: 500; font-size: 0.85rem;
+            color: var(--text); cursor: pointer; transition: all 0.25s ease;
+        }
+        .btn-outline:hover { border-color: rgba(255,255,255,0.4); }
+
+        /* annotation callouts */
+        .callout-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+        .callout-layer svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .callout-line { stroke: rgba(242,242,244,0.28); stroke-width: 1; fill: none; }
+        .callout-dot { fill: var(--primary); }
+        .callout-dot-ring { fill: none; stroke: rgba(216,30,39,0.4); stroke-width: 1; }
+        .callout-label {
+            position: absolute; transform: translate(-50%, -50%);
+            font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.02em;
+            color: rgba(242,242,244,0.78); white-space: nowrap;
+            opacity: 0; transition: opacity 0.6s ease;
+        }
+        .callout-label.visible { opacity: 1; }
+        .callout-label .idx { color: var(--primary); margin-right: 0.4em; }
+        .callout-label.align-right { text-align: right; }
+
+        @media (max-width: 900px) {
+            .callout-label { display: none; }
+        }
+
+        /* ============ SECTION SHELL ============ */
+        section { padding: 7rem 0; position: relative; }
+        .container { max-width: 1240px; margin: 0 auto; padding: 0 2rem; }
+        .section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 2rem; margin-bottom: 3.5rem; flex-wrap: wrap; }
+        .section-label {
+            font-family: var(--mono); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase;
+            color: var(--primary); margin-bottom: 0.8rem; display: block;
+        }
+        .section-title { font-size: clamp(1.9rem, 3.4vw, 2.9rem); font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+        .section-sub { font-size: 0.95rem; opacity: 0.45; max-width: 380px; line-height: 1.7; }
+
+        /* ============ SPECS (LIGHT) ============ */
+        #specs { background: var(--light); color: var(--light-ink); }
+        #specs .section-sub { color: var(--light-ink); opacity: 0.5; }
+        .specs-grid { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line-light); border-left: 1px solid var(--line-light); }
+        .spec-item {
+            padding: 2.4rem 1.8rem; border-right: 1px solid var(--line-light); border-bottom: 1px solid var(--line-light);
+            transition: background 0.3s ease;
+        }
+        .spec-item:hover { background: rgba(12,13,15,0.025); }
+        .spec-item .icon { width: 30px; height: 30px; margin-bottom: 1.6rem; display: block; stroke: var(--light-ink); }
+        .spec-item h4 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.3rem; letter-spacing: -0.01em; }
+        .spec-item p { font-size: 0.82rem; opacity: 0.45; line-height: 1.5; margin-bottom: 1.2rem; }
+        .spec-item .value { font-family: var(--mono); font-size: 1.6rem; font-weight: 500; color: var(--primary); letter-spacing: -0.02em; }
+
+        @media (max-width: 900px) {
+            .specs-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 540px) {
+            .specs-grid { grid-template-columns: 1fr; }
+        }
+
+        /* ============ TESTIMONIALS (DARK) ============ */
+        #testimonials { background: var(--dark); }
+        .testimonial-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1px; background: var(--line-dark); border: 1px solid var(--line-dark); }
+        .testimonial-card { background: var(--dark); padding: 2.4rem 2.2rem; transition: background 0.3s ease; }
+        .testimonial-card:hover { background: var(--dark-2); }
+        .testimonial-card .stars { font-family: var(--mono); color: var(--primary); font-size: 0.75rem; letter-spacing: 0.15em; margin-bottom: 1.2rem; }
+        .testimonial-card blockquote { font-size: 0.98rem; line-height: 1.7; opacity: 0.75; margin-bottom: 1.8rem; font-weight: 400; }
+        .testimonial-card .author { display: flex; align-items: center; gap: 0.8rem; padding-top: 1.4rem; border-top: 1px solid var(--line-dark); }
+        .testimonial-card .author .avatar {
+            width: 36px; height: 36px; border-radius: 2px; background: var(--dark-2);
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--mono); font-weight: 500; font-size: 0.78rem; color: var(--primary);
+            border: 1px solid var(--line-dark);
+        }
+        .testimonial-card .author .name { font-weight: 600; font-size: 0.88rem; }
+        .testimonial-card .author .role { font-size: 0.75rem; opacity: 0.4; }
+
+        /* ============ STATS (DARK) ============ */
+        #stats { background: var(--dark); border-top: 1px solid var(--line-dark); border-bottom: 1px solid var(--line-dark); padding: 3.4rem 0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+        .stat-item { text-align: center; border-left: 1px solid var(--line-dark); padding: 0.5rem 0; }
+        .stat-item:first-child { border-left: none; }
+        .stat-item .number { font-family: var(--mono); font-size: 2.4rem; font-weight: 500; color: var(--text); letter-spacing: -0.02em; }
+        .stat-item .label { font-size: 0.72rem; opacity: 0.4; margin-top: 0.3rem; letter-spacing: 0.06em; text-transform: uppercase; }
+
+        footer { background: var(--dark); padding: 2.4rem 0; border-top: 1px solid var(--line-dark); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.2rem; font-size: 0.8rem; opacity: 0.4; }
+        footer .socials { display: flex; gap: 1.6rem; }
+        footer .socials a { transition: opacity 0.25s; color: var(--text); }
+        footer .socials a:hover { opacity: 1; }
+
+        @media (max-width: 820px) {
+            .navbar { padding: 1rem 1.5rem; }
+            .nav-links { display: none; flex-direction: column; align-items: flex-start; gap: 1.2rem; position: absolute; top: 62px; left: 0; width: 100%; background: rgba(8,9,11,0.97); backdrop-filter: blur(20px); padding: 2rem; border-bottom: 1px solid var(--line-dark); }
+            .nav-links.open { display: flex; }
+            .menu-toggle { display: flex; }
+            .hero-top { top: 6.5rem; }
+            .hero-bottom { flex-direction: column; align-items: flex-start; gap: 1.6rem; padding: 0 1.5rem; bottom: 2rem; }
+            section { padding: 4.5rem 0; }
+        }
+        @media (max-width: 480px) {
+            .navbar { padding: 0.9rem 1.2rem; }
+            .hero-actions { flex-direction: column; width: 100%; }
+            .hero-actions .btn-primary, .hero-actions .btn-outline { width: 100%; text-align: center; }
+            .container { padding: 0 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar" id="navbar">
+        <div class="logo">SKY<span>VANTA</span></div>
+        <div class="nav-links" id="navLinks">
+            <a href="#specs">Specs</a>
+            <a href="#testimonials">Reviews</a>
+            <a href="#stats">Data</a>
+            <a href="#" class="nav-cta">Pre-order</a>
+        </div>
+        <div class="menu-toggle" id="menuToggle">
+            <span></span><span></span><span></span>
+        </div>
+    </nav>
+
+    <div class="hero-wrapper">
+        <canvas id="hero-canvas"></canvas>
+        <div class="hero-vignette"></div>
+
+        <div class="callout-layer" id="calloutLayer">
+            <svg id="calloutSvg"></svg>
+        </div>
+
+        <div class="hero-top">
+            <div class="eyebrow"><span class="dot"></span>Next-gen aerial system</div>
+            <h1>Aeris <span class="thin">X1</span></h1>
+        </div>
+
+        <div class="hero-bottom">
+            <div class="hero-desc">
+                <p>45-minute flight time, 8K perception and a carbon-fibre exoskeleton — engineered for pilots who work at the edge.</p>
+            </div>
+            <div class="hero-actions">
+                <button class="btn-primary">Explore the drone</button>
+                <button class="btn-outline">Watch the film</button>
+            </div>
+        </div>
+    </div>
+
+    <section id="specs">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <span class="section-label">Performance</span>
+                    <h2 class="section-title">Built to outperform</h2>
+                </div>
+                <p class="section-sub">From propulsion to perception, the Aeris X1 redefines what a drone can do in the field.</p>
+            </div>
+            <div class="specs-grid">
+                <div class="spec-item">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="11" rx="1.5"/><path d="M19 10h2v5h-2"/><path d="M7 11v5"/><path d="M11 11v5"/></svg>
+                    <h4>Flight time</h4>
+                    <p>Extended-endurance cell</p>
+                    <span class="value">45 min</span>
+                </div>
+                <div class="spec-item">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/></svg>
+                    <h4>Obstacle sense</h4>
+                    <p>360° terrain mapping</p>
+                    <span class="value">8K</span>
+                </div>
+                <div class="spec-item">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/></svg>
+                    <h4>Exoskeleton</h4>
+                    <p>Carbon-fibre frame</p>
+                    <span class="value">IP67</span>
+                </div>
+                <div class="spec-item">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M4.5 6l15 12M19.5 6l-15 12"/></svg>
+                    <h4>All-weather</h4>
+                    <p>Sealed and rugged</p>
+                    <span class="value">-20°C</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="testimonials">
+        <div class="container">
+            <div class="section-head">
+                <div>
+                    <span class="section-label">Trusted by pilots</span>
+                    <h2 class="section-title">What the pros say</h2>
+                </div>
+                <p class="section-sub">Real feedback from early adopters who push the X1 to its limits.</p>
+            </div>
+            <div class="testimonial-grid">
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <blockquote>“The most responsive drone I've ever flown. The obstacle avoidance is like having a co-pilot.”</blockquote>
+                    <div class="author"><div class="avatar">JD</div><div><div class="name">Jenna Diaz</div><div class="role">Commercial pilot</div></div></div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <blockquote>“Battery life is a game-changer. I can cover twice the ground without swapping packs.”</blockquote>
+                    <div class="author"><div class="avatar">MR</div><div><div class="name">Marcus Reed</div><div class="role">Search &amp; rescue</div></div></div>
+                </div>
+                <div class="testimonial-card">
+                    <div class="stars">★★★★★</div>
+                    <blockquote>“Cinematic shots have never been easier. The 8K sensor captures every detail.”</blockquote>
+                    <div class="author"><div class="avatar">AL</div><div><div class="name">Aisha Lin</div><div class="role">Filmmaker</div></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="stats">
+        <div class="container">
+            <div class="stats-grid">
+                <div class="stat-item"><div class="number">45</div><div class="label">Minutes flight</div></div>
+                <div class="stat-item"><div class="number">8K</div><div class="label">Sensor resolution</div></div>
+                <div class="stat-item"><div class="number">12</div><div class="label">Km range</div></div>
+                <div class="stat-item"><div class="number">IP67</div><div class="label">Weather sealed</div></div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="container">
+        <div>© 2026 SKYVANTA — Aeris X1</div>
+        <div class="socials"><a href="#">Instagram</a><a href="#">YouTube</a><a href="#">Twitter</a><a href="#">LinkedIn</a></div>
+    </footer>
+
+    <script type="importmap">
+        {
+          "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+          }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+        import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+        // ============================================================
+        // SETUP
+        // ============================================================
+        const canvas = document.getElementById('hero-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x08090b);
+        scene.fog = new THREE.Fog(0x08090b, 9, 17);
+
+        const camera = new THREE.PerspectiveCamera(30, canvas.clientWidth / canvas.clientHeight, 0.1, 60);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        // Neutral studio environment for real, believable reflections (no HDRI download needed)
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+        // ============================================================
+        // LIGHTING — neutral studio three-point (no colour gels)
+        // ============================================================
+        const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambient);
+
+        const key = new THREE.DirectionalLight(0xffffff, 3.4);
+        key.position.set(5.5, 8.5, 5.5);
+        key.castShadow = true;
+        key.shadow.mapSize.set(2048, 2048);
+        key.shadow.camera.near = 1;
+        key.shadow.camera.far = 22;
+        key.shadow.camera.left = -5;
+        key.shadow.camera.right = 5;
+        key.shadow.camera.top = 5;
+        key.shadow.camera.bottom = -5;
+        key.shadow.bias = -0.0018;
+        key.shadow.radius = 6;
+        scene.add(key);
+
+        const fill = new THREE.DirectionalLight(0xdfe6f0, 1.3);
+        fill.position.set(-6, 3, -3.5);
+        scene.add(fill);
+
+        const rim = new THREE.DirectionalLight(0xffffff, 1.6);
+        rim.position.set(-1, 3.5, -8);
+        scene.add(rim);
+
+        const underBounce = new THREE.DirectionalLight(0x9099a8, 0.3);
+        underBounce.position.set(0, -3, 2);
+        scene.add(underBounce);
+
+        // ============================================================
+        // STUDIO FLOOR — soft neutral platform + contact shadow
+        // ============================================================
+        const groundGeo = new THREE.CircleGeometry(10, 96);
+        const groundMat = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.55, metalness: 0.15, envMapIntensity: 0.5 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.62;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // soft radial fade so the platform blends into the void
+        const fadeCanvas = document.createElement('canvas');
+        fadeCanvas.width = 2; fadeCanvas.height = 64;
+        const fctx = fadeCanvas.getContext('2d');
+        const grad = fctx.createLinearGradient(0, 0, 0, 64);
+        grad.addColorStop(0, 'rgba(8,9,11,0)');
+        grad.addColorStop(1, 'rgba(8,9,11,1)');
+        fctx.fillStyle = grad;
+        fctx.fillRect(0, 0, 2, 64);
+        const fadeTex = new THREE.CanvasTexture(fadeCanvas);
+        const fadeRing = new THREE.Mesh(
+            new THREE.RingGeometry(3.6, 10, 96),
+            new THREE.MeshBasicMaterial({ map: fadeTex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+        );
+        fadeRing.rotation.x = -Math.PI / 2;
+        fadeRing.position.y = -0.615;
+        scene.add(fadeRing);
+
+        // fine concentric etched rings (subtle, technical — not glowing)
+        const gridGroup = new THREE.Group();
+        const gridMat = new THREE.LineBasicMaterial({ color: 0x2a2d33, transparent: true, opacity: 0.5 });
+        for (let r = 1; r <= 4; r++) {
+            const circ = new THREE.EllipseCurve(0, 0, r * 0.75, r * 0.75, 0, Math.PI * 2, false, 0);
+            const pts = circ.getPoints(96).map(p => new THREE.Vector3(p.x, 0, p.y));
+            const geo = new THREE.BufferGeometry().setFromPoints(pts);
+            gridGroup.add(new THREE.LineLoop(geo, gridMat));
+        }
+        gridGroup.position.y = -0.6;
+        scene.add(gridGroup);
+
+        // ============================================================
+        // MATERIALS — restrained PBR, colour reserved for tiny accents
+        // ============================================================
+        const hullMat = new THREE.MeshPhysicalMaterial({
+            color: 0x1c1d22, roughness: 0.32, metalness: 0.75,
+            clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1.1
+        });
+        const darkMetal = new THREE.MeshPhysicalMaterial({
+            color: 0x121216, roughness: 0.38, metalness: 0.82, clearcoat: 0.3, envMapIntensity: 0.9
+        });
+        const carbonMat = (() => {
+            const c = document.createElement('canvas');
+            c.width = c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = '#16161a'; ctx.fillRect(0, 0, 128, 128);
+            for (let y = 0; y < 128; y += 8) {
+                for (let x = 0; x < 128; x += 8) {
+                    const alt = ((x / 8 + y / 8) % 2 === 0);
+                    ctx.fillStyle = alt ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.012)';
+                    ctx.fillRect(x, y, 8, 8);
+                }
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(4, 20);
+            return new THREE.MeshPhysicalMaterial({
+                color: 0x1a1a1e, roughness: 0.42, metalness: 0.5,
+                clearcoat: 0.4, clearcoatRoughness: 0.3, roughnessMap: tex, envMapIntensity: 0.85
+            });
+        })();
+        const accentMat = new THREE.MeshPhysicalMaterial({
+            color: 0xd81e27, roughness: 0.28, metalness: 0.3, clearcoat: 0.2
+        });
+        const glassMat = new THREE.MeshPhysicalMaterial({
+            color: 0xbcd4e8, roughness: 0.03, metalness: 0.0,
+            transmission: 0.92, thickness: 0.25, ior: 1.42,
+            transparent: true, opacity: 0.9, envMapIntensity: 1.2, clearcoat: 0.5
+        });
+        const ledMat = new THREE.MeshPhysicalMaterial({ color: 0xd81e27, emissive: 0xd81e27, emissiveIntensity: 1.8, roughness: 0.15, metalness: 0.1 });
+        const podMat = new THREE.MeshPhysicalMaterial({ color: 0x1a1a1f, roughness: 0.24, metalness: 0.88, clearcoat: 0.45, envMapIntensity: 1.05 });
+
+        // ============================================================
+        // DRONE
+        // ============================================================
+        const drone = new THREE.Group();
+
+        const profile = [
+            new THREE.Vector2(0.02, 0.00), new THREE.Vector2(0.30, 0.14),
+            new THREE.Vector2(0.46, 0.42), new THREE.Vector2(0.50, 0.78),
+            new THREE.Vector2(0.46, 1.12), new THREE.Vector2(0.34, 1.42),
+            new THREE.Vector2(0.16, 1.62), new THREE.Vector2(0.00, 1.72)
+        ];
+        const hull = new THREE.Mesh(new THREE.LatheGeometry(profile, 40), hullMat);
+        hull.rotation.x = -Math.PI / 2;
+        hull.scale.set(1, 0.62, 1);
+        hull.position.set(0, 0.16, -0.78);
+        hull.castShadow = true;
+        hull.receiveShadow = true;
+        drone.add(hull);
+
+        const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), darkMetal);
+        canopy.scale.set(1, 0.6, 2.1);
+        canopy.position.set(0, 0.42, -0.5);
+        canopy.castShadow = true;
+        drone.add(canopy);
+
+        const canopyGlass = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
+        canopyGlass.scale.set(1, 0.55, 1.4);
+        canopyGlass.position.set(0, 0.44, -0.15);
+        drone.add(canopyGlass);
+
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.015, 1.3), accentMat);
+        spine.position.set(0, 0.02, -0.78);
+        drone.add(spine);
+
+        // gimbal camera (annotation anchor: camera)
+        const gimbalArm = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.18, 12), podMat);
+        gimbalArm.rotation.z = Math.PI / 2;
+        gimbalArm.position.set(0, 0.02, 0.62);
+        drone.add(gimbalArm);
+
+        const camBall = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 24), darkMetal);
+        camBall.position.set(0, -0.06, 0.66);
+        camBall.castShadow = true;
+        drone.add(camBall);
+
+        const lens = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.06, 0.05, 20),
+            new THREE.MeshPhysicalMaterial({ color: 0x0a1015, roughness: 0.05, metalness: 0.25, envMapIntensity: 1.8, clearcoat: 1 })
+        );
+        lens.rotation.x = Math.PI / 2;
+        lens.position.set(0, -0.06, 0.75);
+        drone.add(lens);
+
+        const anchorCamera = new THREE.Object3D();
+        anchorCamera.position.set(0, -0.06, 0.78);
+        drone.add(anchorCamera);
+
+        // nose sensors (annotation anchor: obstacle sense)
+        const anchorSensor = new THREE.Object3D();
+        anchorSensor.position.set(0.12, 0.2, 1.6);
+        drone.add(anchorSensor);
+        for (const i of [-1, 1]) {
+            const sd = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), ledMat);
+            sd.position.set(i * 0.12, 0.2, 1.6);
+            drone.add(sd);
+        }
+
+        // arms + motor pods
+        const armLength = 1.5;
+        let anchorArm = null;
+        function buildArm(angle, idx) {
+            const armGroup = new THREE.Group();
+            const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.043, armLength, 12), carbonMat);
+            arm.rotation.z = Math.PI / 2;
+            arm.position.set(armLength / 2, 0, 0);
+            arm.castShadow = true;
+            armGroup.add(arm);
+
+            const dist = armLength + 0.02;
+            const housing = new THREE.Group();
+            const podBody = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.16, 16), podMat);
+            podBody.castShadow = true;
+            housing.add(podBody);
+            for (let i = 0; i < 10; i++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.13, 0.045), darkMetal);
+                const fa = (i / 10) * Math.PI * 2;
+                fin.position.set(Math.cos(fa) * 0.14, 0, Math.sin(fa) * 0.14);
+                fin.rotation.y = -fa;
+                housing.add(fin);
+            }
+            const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.028, 16), accentMat);
+            cap.position.y = 0.1;
+            housing.add(cap);
+            housing.position.set(dist, 0.05, 0);
+            armGroup.add(housing);
+
+            const guard = new THREE.Mesh(
+                new THREE.TorusGeometry(0.33, 0.009, 8, 32),
+                new THREE.MeshPhysicalMaterial({ color: 0x30343c, roughness: 0.3, metalness: 0.6, transparent: true, opacity: 0.4, envMapIntensity: 0.6 })
+            );
+            guard.position.set(dist, 0.05, 0);
+            guard.rotation.x = Math.PI / 2;
+            armGroup.add(guard);
+
+            const propPivot = new THREE.Group();
+            propPivot.position.set(dist, 0.13, 0);
+            const bladeMat = new THREE.MeshPhysicalMaterial({ color: 0x1e1e24, roughness: 0.35, metalness: 0.35, clearcoat: 0.3, side: THREE.DoubleSide });
+            for (let i = 0; i < 2; i++) {
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.006, 0.043), bladeMat);
+                blade.position.x = i === 0 ? 0.155 : -0.155;
+                blade.rotation.y = 0.25 * (i === 0 ? 1 : -1);
+                propPivot.add(blade);
+            }
+            const blurDisc = new THREE.Mesh(
+                new THREE.CircleGeometry(0.33, 32),
+                new THREE.MeshBasicMaterial({ color: 0x888d96, transparent: true, opacity: 0.045, side: THREE.DoubleSide, depthWrite: false })
+            );
+            propPivot.add(blurDisc);
+            armGroup.add(propPivot);
+
+            const led = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), ledMat);
+            led.position.set(dist - 0.02, -0.02, 0.11);
+            armGroup.add(led);
+
+            armGroup.rotation.y = angle;
+            drone.add(armGroup);
+
+            if (idx === 0) {
+                const a = new THREE.Object3D();
+                a.position.set(Math.sin(angle) * dist, 0.05, Math.cos(angle) * dist);
+                drone.add(a);
+                anchorArm = a;
+            }
+            return propPivot;
+        }
+        const props = [
+            buildArm(Math.PI / 4, 0),
+            buildArm(3 * Math.PI / 4, 1),
+            buildArm(5 * Math.PI / 4, 2),
+            buildArm(7 * Math.PI / 4, 3)
+        ];
+
+        // landing skids
+        const skidMat = new THREE.MeshPhysicalMaterial({ color: 0x121216, roughness: 0.4, metalness: 0.7 });
+        for (const side of [-1, 1]) {
+            const skid = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.62, 10), skidMat);
+            skid.rotation.z = Math.PI / 2;
+            skid.position.set(side * 0.5, -0.32, -0.7);
+            skid.castShadow = true;
+            drone.add(skid);
+            for (const zi of [-0.42, -0.98]) {
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.24, 8), skidMat);
+                leg.position.set(side * 0.5, -0.2, zi);
+                leg.rotation.z = side * 0.12;
+                drone.add(leg);
+            }
+        }
+
+        // battery pack (annotation anchor: battery)
+        const battery = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.55), carbonMat);
+        battery.position.set(0, -0.14, -0.55);
+        battery.castShadow = true;
+        drone.add(battery);
+        const anchorBattery = new THREE.Object3D();
+        anchorBattery.position.set(0.17, -0.06, -0.4);
+        drone.add(anchorBattery);
+
+        // GPS dome + antenna
+        const gpsDome = new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 20, 0, Math.PI * 2, 0, Math.PI / 2), glassMat);
+        gpsDome.position.set(0, 0.58, -0.5);
+        drone.add(gpsDome);
+        const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.2, 6), darkMetal);
+        antenna.position.set(0, 0.68, -1.32);
+        drone.add(antenna);
+
+        // minimal floating dust (very subtle, neutral colour — not fire/embers)
+        const floatCount = 60;
+        const floatGeo = new THREE.BufferGeometry();
+        const floatPos = new Float32Array(floatCount * 3);
+        for (let i = 0; i < floatCount; i++) {
+            floatPos[i * 3] = (Math.random() - 0.5) * 6;
+            floatPos[i * 3 + 1] = (Math.random() - 0.5) * 2.6 + 0.4;
+            floatPos[i * 3 + 2] = (Math.random() - 0.5) * 6;
+        }
+        floatGeo.setAttribute('position', new THREE.BufferAttribute(floatPos, 3));
+        const floatMat = new THREE.PointsMaterial({ color: 0xd9dde3, size: 0.01, transparent: true, opacity: 0.12, sizeAttenuation: true, depthWrite: false });
+        const floatParticles = new THREE.Points(floatGeo, floatMat);
+        drone.add(floatParticles);
+
+        drone.position.y = 0.55;
+        scene.add(drone);
+
+        // ============================================================
+        // POST-PROCESSING — light-touch bloom on LEDs only, no grain
+        // ============================================================
+        const composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        const bloomPass = new UnrealBloomPass(new THREE.Vector2(canvas.clientWidth, canvas.clientHeight), 0.32, 0.35, 0.7);
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+
+        // ============================================================
+        // CINEMATIC CAMERA — slow, deliberate studio turntable
+        // ============================================================
+        function updateCamera(elapsed) {
+            const angle = elapsed * 0.05 + 0.6;
+            const radius = 8.2 + Math.sin(elapsed * 0.04) * 0.25;
+            const height = 2.3 + Math.sin(elapsed * 0.11) * 0.15;
+            camera.position.set(Math.sin(angle) * radius, height, Math.cos(angle) * radius);
+            camera.lookAt(0, 0.42, -0.2);
+        }
+
+        // ============================================================
+        // ANNOTATION CALLOUTS — screen-space projected leader lines
+        // ============================================================
+        const calloutLayer = document.getElementById('calloutLayer');
+        const calloutSvg = document.getElementById('calloutSvg');
+        const wrapper = document.querySelector('.hero-wrapper');
+
+        const calloutDefs = [
+            { anchor: anchorCamera, idx: '01', text: 'Gimbal camera · 8K sensor', side: 'left', hx: 0.16, hy: 0.62 },
+            { anchor: anchorSensor, idx: '02', text: 'Obstacle sensor array', side: 'right', hx: 0.84, hy: 0.34 },
+            { anchor: () => anchorArm, idx: '03', text: 'Carbon-fibre arm', side: 'right', hx: 0.85, hy: 0.68 },
+            { anchor: anchorBattery, idx: '04', text: 'Extended-flight cell', side: 'left', hx: 0.14, hy: 0.78 }
+        ];
+
+        const calloutEls = calloutDefs.map((def, i) => {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('class', 'callout-line');
+            calloutSvg.appendChild(line);
+
+            const ring = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            ring.setAttribute('class', 'callout-dot-ring');
+            ring.setAttribute('r', '6');
+            calloutSvg.appendChild(ring);
+
+            const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            dot.setAttribute('class', 'callout-dot');
+            dot.setAttribute('r', '2.3');
+            calloutSvg.appendChild(dot);
+
+            const label = document.createElement('div');
+            label.className = 'callout-label' + (def.side === 'right' ? ' align-right' : '');
+            label.innerHTML = `<span class="idx">${def.idx}</span>${def.text}`;
+            calloutLayer.appendChild(label);
+
+            return { def, line, ring, dot, label };
+        });
+
+        const vec3 = new THREE.Vector3();
+        function updateCallouts() {
+            const rect = wrapper.getBoundingClientRect();
+            calloutSvg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+            calloutEls.forEach(({ def, line, ring, dot, label }) => {
+                const anchorObj = typeof def.anchor === 'function' ? def.anchor() : def.anchor;
+                if (!anchorObj) return;
+                anchorObj.getWorldPosition(vec3);
+                const ndc = vec3.clone().project(camera);
+                const px = (ndc.x * 0.5 + 0.5) * rect.width;
+                const py = (-ndc.y * 0.5 + 0.5) * rect.height;
+                const hx = def.hx * rect.width;
+                const hy = def.hy * rect.height;
+
+                line.setAttribute('x1', px); line.setAttribute('y1', py);
+                line.setAttribute('x2', hx); line.setAttribute('y2', hy);
+                ring.setAttribute('cx', px); ring.setAttribute('cy', py);
+                dot.setAttribute('cx', px); dot.setAttribute('cy', py);
+
+                label.style.left = hx + 'px';
+                label.style.top = hy + 'px';
+                if (ndc.z < 1) label.classList.add('visible');
+            });
+        }
+
+        // ============================================================
+        // ANIMATION LOOP
+        // ============================================================
+        function animate() {
+            const elapsed = performance.now() / 1000;
+
+            updateCamera(elapsed);
+
+            drone.position.y = 0.55 + Math.sin(elapsed * 0.5) * 0.045;
+            drone.rotation.z = Math.sin(elapsed * 0.25) * 0.015;
+            drone.rotation.x = Math.sin(elapsed * 0.2 + 0.7) * 0.01;
+            drone.rotation.y = Math.sin(elapsed * 0.09) * 0.045;
+
+            props.forEach((p, i) => { p.rotation.y += (i % 2 === 0 ? 1 : -1) * 0.85; });
+
+            floatParticles.rotation.y += 0.0007;
+
+            updateCallouts();
+
+            composer.render();
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // ============================================================
+        // RESIZE
+        // ============================================================
+        function resize() {
+            const w = canvas.clientWidth;
+            const h = canvas.clientHeight;
+            if (canvas.width !== w || canvas.height !== h) {
+                renderer.setSize(w, h, false);
+                composer.setSize(w, h);
+                bloomPass.setSize(w, h);
+                camera.aspect = w / h;
+                camera.updateProjectionMatrix();
+            }
+        }
+        window.addEventListener('resize', resize);
+        setTimeout(resize, 100);
+
+        // ============================================================
+        // NAV / UI
+        // ============================================================
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => navbar.classList.toggle('scrolled', window.scrollY > 60));
+
+        document.getElementById('menuToggle').addEventListener('click', () => {
+            document.getElementById('navLinks').classList.toggle('open');
+        });
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.addEventListener('click', () => document.getElementById('navLinks').classList.remove('open'));
+        });
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+            });
+        });
+
+        console.log('🚁 SKYVANTA · Aeris X1 — Studio product build');
+    </script>
+</body>
+</html>

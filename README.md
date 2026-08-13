@@ -39,7 +39,7 @@ The page features a hyper‑realistic, auto‑rotating 3D drone model with advan
 
 ## 🚀 Live Demo
 
-👉 **[View the live demo](https://your-username.github.io/skyvanta)** *(replace with your actual GitHub Pages URL)*
+👉 **[View the live demo](https://hackerx405.github.io/SKYVANTA-Aeris-X1/)** *(replace with your actual GitHub Pages URL)*
 
 ---
 
